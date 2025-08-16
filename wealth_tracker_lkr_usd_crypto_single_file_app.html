@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wealth Tracker — LKR/USD + Crypto</title>
+  <style>
+    :root{
+      --bg:#0f1115; /* graphite */
+      --card:#151923;
+      --ink:#e9eefb;
+      --muted:#a7b0c0;
+      --accent:#5b8cff; /* bold blue */
+      --accent-2:#2dd4bf; /* teal */
+      --danger:#ff6b6b;
+      --ok:#22c55e;
+      --ring: 0 0 0 3px rgba(91,140,255,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background:linear-gradient(180deg, #0d1016, #0f1115 30%);
+      color:var(--ink);
+      -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:20px;}
+    header{display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap;}
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{width:42px; height:42px; display:grid; place-items:center; background:conic-gradient(from 200deg, var(--accent), var(--accent-2)); border-radius:14px; box-shadow:0 10px 30px rgba(45,212,191,.2)}
+    .logo svg{filter:drop-shadow(0 6px 16px rgba(0,0,0,.25))}
+    h1{font-size: clamp(20px, 3.5vw, 32px); margin:0; letter-spacing:.4px}
+    .tag{font-weight:700; color:var(--accent-2); letter-spacing:.12em; font-size:12px}
+
+    .grid{display:grid; grid-template-columns: 1fr; gap:16px; margin-top:16px}
+    @media(min-width:900px){ .grid{ grid-template-columns: 1.1fr .9fr } }
+
+    .card{background:var(--card); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .card h2{margin:0 0 12px; font-size: clamp(16px,2.2vw,20px)}
+    .card h3{margin:12px 0 8px; font-size:15px; color:var(--muted); letter-spacing:.08em}
+
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+    label{font-size:12px; font-weight:800; letter-spacing:.12em; color:var(--muted)}
+    input, select{width:100%; background:#0b0e13; border:1px solid rgba(255,255,255,.08); color:var(--ink); padding:14px 14px; border-radius:12px; font-size:16px; outline:none}
+    input:focus, select:focus{border-color: var(--accent); box-shadow: var(--ring)}
+    .field{flex:1 1 160px; min-width:160px}
+    .btn{background:var(--accent); color:white; border:none; padding:14px 18px; border-radius:12px; font-weight:800; letter-spacing:.08em; cursor:pointer; transition:.2s transform, .2s opacity; box-shadow: 0 10px 20px rgba(91,140,255,.32)}
+    .btn:hover{transform:translateY(-1px)}
+    .btn.secondary{background:#262b37; color:var(--ink)}
+    .btn.ghost{background:transparent; border:1px dashed rgba(255,255,255,.2)}
+    .btn.danger{background:var(--danger)}
+    .btn.ok{background:var(--ok)}
+
+    .list{display:flex; flex-direction:column; gap:10px; margin-top:10px}
+    .item{display:grid; grid-template-columns: 1.1fr .7fr .7fr .4fr auto; gap:10px; align-items:center; background:#0b0e13; border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:10px}
+    .item span.label{font-weight:700;}
+    .item .actions{display:flex; gap:8px; justify-content:flex-end}
+    @media(max-width:700px){ .item{ grid-template-columns: 1fr; } .item .actions{justify-content:flex-start} }
+
+    .summary{display:grid; grid-template-columns: 1fr 1fr; gap:10px}
+    .kpi{background:#0b0e13; padding:16px; border-radius:12px; border:1px solid rgba(255,255,255,.08)}
+    .kpi .label{font-size:12px; letter-spacing:.12em; color:var(--muted); font-weight:800}
+    .kpi .value{font-size: clamp(18px,3.2vw,28px); font-weight:900; margin-top:6px}
+    .kpi .sub{font-size:12px; color:var(--muted)}
+    @media(max-width:600px){ .summary{grid-template-columns:1fr} }
+
+    .toolbar{display:flex; gap:10px; flex-wrap:wrap}
+    .note{font-size:12px; color:var(--muted)}
+
+    .toggle{display:flex; align-items:center; gap:10px}
+    .toggle input{width:auto}
+
+    .footer{margin-top:18px; color:var(--muted); font-size:12px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap}
+    .pill{display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:#0b0e13; border:1px solid rgba(255,255,255,.08); font-size:12px}
+    .link{color:var(--accent)}
+    .hr{height:1px; background:linear-gradient(90deg, transparent, rgba(255,255,255,.12), transparent); margin:12px 0}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6l-8-4Z" fill="white" opacity=".9"/>
+            <path d="M12 6v12M8 10h8M8 14h8" stroke="#0f1115" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="tag">BOLD FINANCE UI</div>
+          <h1>Wealth Tracker — LKR / USD + Crypto</h1>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn secondary" id="exportBtn">EXPORT JSON</button>
+        <label class="btn ghost" for="importFile">IMPORT JSON<input id="importFile" type="file" accept="application/json" hidden /></label>
+        <button class="btn danger" id="resetBtn" title="Clear all data">RESET</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Editors -->
+      <section class="card" id="editors">
+        <h2>1) Exchange Rate</h2>
+        <div class="row">
+          <div class="field">
+            <label for="usdLkr">USD → LKR RATE (ENTER CURRENT)</label>
+            <input id="usdLkr" inputmode="decimal" step="any" type="number" placeholder="e.g., 300" />
+            <div class="note">Tip: update this often to keep totals accurate.</div>
+          </div>
+          <div class="field" style="align-self:flex-end; min-width:120px; max-width:220px">
+            <button class="btn ok" id="applyFx">APPLY RATE</button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <h2>2) Bank Accounts</h2>
+        <div class="row">
+          <div class="field"><label>ACCOUNT NAME</label><input id="bankName" placeholder="e.g., BOC LKR"/></div>
+          <div class="field"><label>CURRENCY</label>
+            <select id="bankCur">
+              <option value="LKR">LKR</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+          <div class="field"><label>BALANCE</label><input id="bankAmt" type="number" step="any" placeholder="0.00" inputmode="decimal"/></div>
+          <div class="field" style="align-self:flex-end; min-width:160px"><button id="addBank" class="btn">ADD ACCOUNT</button></div>
+        </div>
+        <div id="bankList" class="list" aria-live="polite"></div>
+
+        <div class="hr"></div>
+
+        <div class="toggle">
+          <input type="checkbox" id="cryptoToggle" />
+          <label for="cryptoToggle"><strong>INCLUDE CRYPTO PORTFOLIO (OPTIONAL)</strong></label>
+        </div>
+
+        <div id="cryptoPanel" style="display:none; margin-top:10px">
+          <h2>3) Crypto Portfolio</h2>
+          <div class="row">
+            <div class="field"><label>COIN / SYMBOL</label><input id="coinSym" placeholder="e.g., BTC"/></div>
+            <div class="field"><label>QUANTITY</label><input id="coinQty" type="number" step="any" placeholder="0.0000" inputmode="decimal"/></div>
+            <div class="field"><label>PRICE (USD)</label><input id="coinUsd" type="number" step="any" placeholder="e.g., 64000" inputmode="decimal"/></div>
+            <div class="field" style="align-self:flex-end; min-width:160px"><button id="addCoin" class="btn">ADD ASSET</button></div>
+          </div>
+          <div id="coinList" class="list" aria-live="polite"></div>
+          <div class="note" style="margin-top:6px">Enter price in <strong>USD</strong>. We'll convert to LKR using your USD→LKR rate.</div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Summary -->
+      <section class="card">
+        <h2>Summary</h2>
+        <div class="summary" id="summary">
+          <!-- KPIs injected here -->
+        </div>
+        <div class="hr"></div>
+        <div class="pill" id="lastSaved">Not saved yet</div>
+        <div class="footer">
+          <div class="pill">Totals auto‑save to your browser.</div>
+          <div class="note">Built for bold mobile UX. Tap targets are large; fields use numeric keyboards where relevant.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ===== Utilities =====
+    const fmtLKR = new Intl.NumberFormat('en-LK', { style:'currency', currency:'LKR', maximumFractionDigits:2 });
+    const fmtUSD = new Intl.NumberFormat('en-US', { style:'currency', currency:'USD', maximumFractionDigits:2 });
+    const $ = sel => document.querySelector(sel);
+    const el = (tag, cls) => { const n=document.createElement(tag); if(cls) n.className=cls; return n; };
+    const uid = () => Math.random().toString(36).slice(2)+Date.now().toString(36);
+
+    // ===== State =====
+    const STORAGE_KEY = 'wealth-tracker-v1';
+    let state = {
+      fx: { usdLkr: 300 }, // default placeholder — update this to the real rate
+      banks: [],
+      cryptoEnabled: false,
+      crypto: []
+    };
+
+    // Load
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){ state = JSON.parse(raw); }
+    }catch(e){ console.warn('Load failed', e); }
+
+    // ===== Save & Render =====
+    function save(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const ts = new Date();
+      $('#lastSaved').textContent = 'Saved ' + ts.toLocaleString();
+    }
+
+    function compute(){
+      const r = Number(state.fx.usdLkr) || 0;
+      let bankUSD = 0, bankLKR = 0;
+      state.banks.forEach(b=>{
+        const amt = Number(b.balance)||0;
+        if(b.currency==='USD') bankUSD += amt; else bankLKR += amt;
+      });
+      let cryptoUSD = 0;
+      if(state.cryptoEnabled){
+        state.crypto.forEach(c=>{ cryptoUSD += (Number(c.qty)||0) * (Number(c.usd)||0); });
+      }
+      const totalUSD = bankUSD + cryptoUSD;
+      const totalLKR = bankLKR + totalUSD * r;
+      return { r, bankUSD, bankLKR, cryptoUSD, totalUSD, totalLKR };
+    }
+
+    function renderSummary(){
+      const S = compute();
+      const host = $('#summary');
+      host.innerHTML = '';
+
+      const cards = [
+        { label:'TOTAL WEALTH (LKR)', value: fmtLKR.format(S.totalLKR) },
+        { label:'TOTAL (USD view)', value: fmtUSD.format(S.totalUSD + (S.bankLKR / (S.r||1 || 1))) },
+        { label:'BANKS — LKR', value: fmtLKR.format(S.bankLKR), sub: 'Local currency' },
+        { label:'BANKS — USD', value: fmtUSD.format(S.bankUSD), sub: 'Converted at set rate' },
+        { label:'CRYPTO (USD)', value: fmtUSD.format(S.cryptoUSD), sub: state.cryptoEnabled? 'Included in totals' : 'Disabled' },
+        { label:'USD→LKR RATE', value: '1 USD = ' + (S.r? S.r.toLocaleString(undefined,{maximumFractionDigits:2}) : '0') + ' LKR' }
+      ];
+
+      cards.forEach(k=>{
+        const c = el('div','kpi');
+        const a = el('div','label'); a.textContent = k.label; c.appendChild(a);
+        const b = el('div','value'); b.textContent = k.value; c.appendChild(b);
+        if(k.sub){ const s=el('div','sub'); s.textContent=k.sub; c.appendChild(s); }
+        host.appendChild(c);
+      });
+    }
+
+    function renderBanks(){
+      const list = $('#bankList'); list.innerHTML='';
+      if(state.banks.length===0){ const n=el('div','note'); n.textContent='No accounts yet.'; list.appendChild(n); return; }
+      state.banks.forEach(b=>{
+        const row = el('div','item');
+        const name = el('input'); name.value=b.name; name.placeholder='Account name'; name.addEventListener('input',()=>{ b.name=name.value; save(); });
+        const cur = el('select'); ['LKR','USD'].forEach(v=>{ const o=el('option'); o.value=v; o.textContent=v; if(v===b.currency) o.selected=true; cur.appendChild(o); });
+        cur.addEventListener('change',()=>{ b.currency=cur.value; save(); renderSummary(); });
+        const bal = el('input'); bal.type='number'; bal.step='any'; bal.inputMode='decimal'; bal.placeholder='0.00'; bal.value=b.balance; bal.addEventListener('input',()=>{ b.balance=bal.value; save(); renderSummary(); });
+        const fx = el('span','label'); fx.textContent = b.currency==='USD' ? '≈ ' + fmtLKR.format((Number(b.balance)||0)*(Number(state.fx.usdLkr)||0)) : '—';
+        const actions = el('div','actions');
+        const del = el('button','btn danger'); del.textContent='DELETE'; del.addEventListener('click',()=>{ state.banks = state.banks.filter(x=>x.id!==b.id); save(); renderBanks(); renderSummary(); });
+        actions.appendChild(del);
+
+        // reactive fx preview
+        bal.addEventListener('input',()=>{ fx.textContent = b.currency==='USD' ? '≈ ' + fmtLKR.format((Number(bal.value)||0)*(Number(state.fx.usdLkr)||0)) : '—'; });
+        cur.addEventListener('change',()=>{ fx.textContent = cur.value==='USD' ? '≈ ' + fmtLKR.format((Number(bal.value)||0)*(Number(state.fx.usdLkr)||0)) : '—'; });
+
+        row.appendChild(name); row.appendChild(cur); row.appendChild(bal); row.appendChild(fx); row.appendChild(actions);
+        list.appendChild(row);
+      });
+    }
+
+    function renderCrypto(){
+      const list = $('#coinList'); list.innerHTML='';
+      if(!state.cryptoEnabled){ list.innerHTML=''; return; }
+      if(state.crypto.length===0){ const n=el('div','note'); n.textContent='No crypto assets yet.'; list.appendChild(n); return; }
+      state.crypto.forEach(c=>{
+        const row = el('div','item');
+        const sym = el('input'); sym.value=c.sym; sym.placeholder='BTC'; sym.addEventListener('input',()=>{ c.sym=sym.value.toUpperCase(); save(); });
+        const qty = el('input'); qty.type='number'; qty.step='any'; qty.inputMode='decimal'; qty.placeholder='0.0000'; qty.value=c.qty; qty.addEventListener('input',()=>{ c.qty=qty.value; save(); renderSummary(); updateLKR(); });
+        const usd = el('input'); usd.type='number'; usd.step='any'; usd.inputMode='decimal'; usd.placeholder='USD price'; usd.value=c.usd; usd.addEventListener('input',()=>{ c.usd=usd.value; save(); renderSummary(); updateLKR(); });
+        const lkr = el('span','label');
+        function updateLKR(){
+          const val = (Number(qty.value)||0) * (Number(usd.value)||0) * (Number(state.fx.usdLkr)||0);
+          lkr.textContent = '≈ ' + fmtLKR.format(val);
+        }
+        updateLKR();
+        const actions = el('div','actions');
+        const del = el('button','btn danger'); del.textContent='DELETE'; del.addEventListener('click',()=>{ state.crypto = state.crypto.filter(x=>x.id!==c.id); save(); renderCrypto(); renderSummary(); });
+        actions.appendChild(del);
+
+        row.appendChild(sym); row.appendChild(qty); row.appendChild(usd); row.appendChild(lkr); row.appendChild(actions);
+        list.appendChild(row);
+      });
+    }
+
+    function renderAll(){
+      $('#usdLkr').value = state.fx.usdLkr;
+      $('#cryptoToggle').checked = !!state.cryptoEnabled;
+      $('#cryptoPanel').style.display = state.cryptoEnabled ? 'block' : 'none';
+      renderBanks();
+      renderCrypto();
+      renderSummary();
+    }
+
+    // ===== Events =====
+    $('#applyFx').addEventListener('click', ()=>{
+      const v = Number($('#usdLkr').value);
+      if(!v || v<=0){ alert('Please enter a valid USD→LKR rate.'); return; }
+      state.fx.usdLkr = v; save(); renderAll();
+    });
+
+    $('#addBank').addEventListener('click', ()=>{
+      const name = $('#bankName').value.trim() || 'Account';
+      const currency = $('#bankCur').value;
+      const balance = $('#bankAmt').value || '0';
+      state.banks.push({ id:uid(), name, currency, balance });
+      $('#bankName').value=''; $('#bankAmt').value='';
+      save(); renderBanks(); renderSummary();
+    });
+
+    $('#cryptoToggle').addEventListener('change', (e)=>{
+      state.cryptoEnabled = e.target.checked; save(); renderAll();
+    });
+
+    $('#addCoin').addEventListener('click', ()=>{
+      const sym = ($('#coinSym').value || '').toUpperCase() || 'ASSET';
+      const qty = $('#coinQty').value || '0';
+      const usd = $('#coinUsd').value || '0';
+      state.crypto.push({ id:uid(), sym, qty, usd });
+      $('#coinSym').value=''; $('#coinQty').value=''; $('#coinUsd').value='';
+      save(); renderCrypto(); renderSummary();
+    });
+
+    $('#exportBtn').addEventListener('click', ()=>{
+      const data = JSON.stringify(state, null, 2);
+      const a = document.createElement('a');
+      a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(data);
+      a.download = 'wealth_data.json';
+      a.click();
+    });
+
+    $('#importFile').addEventListener('change', (ev)=>{
+      const file = ev.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try{ const obj = JSON.parse(reader.result); state = obj; save(); renderAll(); }
+        catch(e){ alert('Invalid JSON file.'); }
+      };
+      reader.readAsText(file);
+      ev.target.value=''; // reset
+    });
+
+    $('#resetBtn').addEventListener('click', ()=>{
+      if(!confirm('Delete all data and reset the app?')) return;
+      state = { fx:{usdLkr:300}, banks:[], cryptoEnabled:false, crypto:[] };
+      save(); renderAll();
+    });
+
+    // First paint
+    renderAll();
+  </script>
+</body>
+</html>
